@@ -82,10 +82,9 @@ GP.Sim = class {
     else if (brk > .1 && v > 15) c.bat = Math.min(1, c.bat + dt * .075); else c.bat = Math.min(1, c.bat + dt * (thr < .3 && v > 15 ? .028 : .006));
     let at = 0; const tr = cap * C.trac * lm;
     if (c.shiftT > 0) c.shiftT -= dt;
-    // Marcha larga a poca velocidad: el motor no empuja
-    const eff = c.gear > 1 ? GP.clamp((v / GP.GEARS[c.gear] / .62) ** 1.7, .1, 1) : 1, cut = (c.shiftT > 0 ? .55 : 1) * eff, lim = c.limiter ? 0 : 1;
+    const cut = c.shiftT > 0 ? .55 : 1;
     if (c.v < 1 && brk > .1 && thr < .1) at = c.v > -7 ? -5 * brk : 0;
-    else { at = thr > 0 ? Math.min(P * thr * cut * lim / Math.max(v, 4), tr * thr * lim * eff) : -1.4 - .012 * v; if (c.v < 0) at = thr * 9 + 2; at -= brk * cap * C.brake; }
+    else { at = thr > 0 ? Math.min(P * thr * cut / Math.max(v, 4), tr * thr) : -1.4 - .012 * v; if (c.v < 0) at = thr * 9 + 2; at -= brk * cap * C.brake; }
     const use = Math.min(1, Math.abs(at) / cap);
     const latCap = cap * Math.sqrt(Math.max(.18, 1 - (use * .82) ** 2));
     // Giro
@@ -119,18 +118,18 @@ GP.Sim = class {
       }
     }
     const f = p.s / T.ds; c.y = T.val(T.py, c.s) + (sf === 1 ? .03 + .02 * Math.sin(c.s * 4) : 0);
-    this.offTrack(c, dt); this.gears(c, dt, inp);
+    this.offTrack(c, dt); this.gears(c, dt);
   }
   offTrack(c, dt) {
     if (Math.abs(c.lat) > this.T.hw + 2.1 && c.surf >= 2) { c.off_t += dt; if (c.off_t > .25 && !c.inval) { c.inval = true; if (this.o.mode === 'trial') this.emit('limits'); } } else c.off_t = 0;
   }
-  gears(c, dt, inp) {
+  gears(c, dt) {
     const top = GP.GEARS, v = Math.max(0, c.v);
-    const man = c.me && !c.done && !c.pit;
-    if (man) { if (inp.up && c.gear < 8) { c.gear++; c.shiftT = .05; this.emit('shift', { up: 1 }); } if (inp.dn && c.gear > 1 && v < top[c.gear - 1] * 1.03) { c.gear--; this.emit('shift', {}); } }
-    else if (c.shiftT <= 0) { if (v > top[c.gear] * .965 && c.gear < 8) { c.gear++; c.shiftT = .05; if (c.me) this.emit('shift', { up: 1 }); } else if (c.gear > 1 && v < top[c.gear - 1] * .82) { c.gear--; if (c.me) this.emit('shift', {}); } }
-    c.limiter = man && v >= top[c.gear]; const q = v / top[c.gear];
-    let rp = 4200 + 8000 * Math.max(q, c.v < 8 ? c.thr * .75 : 0); if (man && q < .55) c.limiter = false;
+    if (c.shiftT <= 0) {
+      if (v > top[c.gear] * .965 && c.gear < 8) { c.gear++; c.shiftT = .05; if (c.me) this.emit('shift', { up: 1 }); }
+      else if (c.gear > 1 && v < top[c.gear - 1] * .82) { c.gear--; if (c.me) this.emit('shift', {}); }
+    }
+    const rp = 4200 + 8000 * Math.max(v / top[c.gear], c.v < 8 ? c.thr * .75 : 0);
     c.rpm += (Math.min(12600, rp) - c.rpm) * Math.min(1, dt * 18);
   }
   // Conductor automático: persigue la trazada y respeta la velocidad objetivo
@@ -181,7 +180,7 @@ GP.Sim = class {
     const nl = T.val(T.rl, c.s) + c.off, dl = nl - c.lat; c.lat = nl;
     const p = T.pos(c.s, c.lat, this._p); c.x = p.x; c.y = p.y; c.z = p.z; c.i = p.i;
     const yaw = c.v > 2 ? -Math.atan2(dl, Math.max(.01, ds)) : 0; c.psi = p.psi + GP.clamp(yaw, -.3, .3);
-    c.steer += (GP.clamp(k * 12, -1, 1) - c.steer) * .2; c.wear += c.v * dt * this.wearK * GP.TYRES[c.tyre].wear; this.gears(c, dt, {});
+    c.steer += (GP.clamp(k * 12, -1, 1) - c.steer) * .2; c.wear += c.v * dt * this.wearK * GP.TYRES[c.tyre].wear; this.gears(c, dt);
     if (this.stopRule && !c.done && c.stops === 0 && c.lap >= c.pitLap && c.lap < this.o.laps - 1) c.pitReq = true;
   }
 
@@ -199,7 +198,7 @@ GP.Sim = class {
     if (c.pit !== 3) l += (C.boxLat - C.laneLat) * GP.sstep(b - 17, b - 3, n); if (c.pit === 3) l += (C.boxLat - C.laneLat) * (1 - GP.sstep(b + 1, b + 15, n));
     if (n > C.pitOut) l += (4.6 - C.laneLat) * GP.sstep(C.pitOut + 14, C.pitEnd, n);
     const dl = l - c.lat, ds = Math.max(.02, c.v * dt); c.lat = l; const p = T.pos(c.s, l, this._p); c.x = p.x; c.y = p.y; c.z = p.z; c.i = p.i; c.psi = p.psi - GP.clamp(Math.atan2(dl, ds), -.35, .35);
-    c.vy = 0; c.r = 0; c.slip = 0; c.steer = 0; c.aero = 0; c.thr = c.pit === 3 ? .5 : 0; c.brk = 0; this.gears(c, dt, {});
+    c.vy = 0; c.r = 0; c.slip = 0; c.steer = 0; c.aero = 0; c.thr = c.pit === 3 ? .5 : 0; c.brk = 0; this.gears(c, dt);
     if (c.pit === 3 && n >= C.pitEnd) { c.pit = 0; c.pitReq = false; c.off = c.lat - T.val(T.rl, c.s); c.offV = 0; c.psi = p.psi; if (c.me) this.emit('pitout'); }
   }
 

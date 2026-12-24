@@ -8,7 +8,7 @@
   const fmt = t => { if (!t) return '–'; const m = Math.floor(t / 60), s = (t % 60).toFixed(3); return m + ':' + s.padStart(6, '0'); };
 
   // ---------- Garaje ----------
-  const KEYS = [['↑ o W', 'acelerar'], ['↓ o S', 'frenar'], ['← → o A D', 'girar'], ['Q', 'subir marcha'], ['Z', 'bajar marcha'], ['E', 'abrir alas'], ['Espacio', 'energía extra'], ['X', 'pedir box'], ['1 2 3', 'neumático'], ['R', 'rebobinar'], ['C', 'cámara'], ['V', 'mirar atrás'], ['Esc', 'pausa'], ['M', 'sonido']];
+  const KEYS = [['↑ o W', 'acelerar'], ['↓ o S', 'frenar'], ['← → o A D', 'girar'], ['E', 'abrir alas'], ['Espacio', 'energía extra'], ['X', 'pedir box'], ['1 2 3', 'neumático'], ['R', 'rebobinar'], ['C', 'cámara'], ['V', 'mirar atrás'], ['Esc', 'pausa'], ['M', 'sonido']];
   $('keys').innerHTML = $('pkeys').innerHTML = KEYS.map(k => `<span><kbd>${k[0]}</kbd> ${k[1]}</span>`).join('') + '<span>También funciona con mando.</span>';
   $('sw').innerHTML = GP.TEAMS.map((t, i) => `<button data-t="${i}" aria-label="${t.name}" style="background:linear-gradient(${t.a} 62%,${t.c} 62% 78%,${t.b} 78%)"></button>`).join('');
   const outline = d => { const T = GP.buildTrack(d), p = []; let a = 1e9, b = -1e9, c = 1e9, e = -1e9; for (let i = 0; i < T.N; i += 8) { p.push(T.px[i].toFixed(0) + ' ' + T.pz[i].toFixed(0)); a = Math.min(a, T.px[i]); b = Math.max(b, T.px[i]); c = Math.min(c, T.pz[i]); e = Math.max(e, T.pz[i]); } d.km = (T.L / 1000).toFixed(1).replace('.', ','); return `<svg viewBox="${a - 40} ${c - 40} ${b - a + 80} ${e - c + 80}" aria-hidden="true"><path d="M${p.join('L')}Z"/></svg>`; };
@@ -60,7 +60,7 @@
     if (cfg.mode === 'trial' && rec[def.id] && rec[def.id].g) { best = rec[def.id]; addGhost(); }
     extra = sc.children.filter(o => !before.has(o)); W.setLights(0); rd.toneMappingExposure = W.exp; mapBase = null;
     mode = 'race'; document.body.className = document.body.className.replace('menu', '').trim(); $('menu').hidden = $('pause').hidden = $('res').hidden = true; $('hud').hidden = false; $('touch').hidden = !touch; msgs = []; $('msg').textContent = ''; intro = calm ? 9 : 0; after = 0; camS.psi = S.me.psi; pulse = {}; tb = tg = 0; tboost = false; near = null; resize(); buildTower(); K.clear();
-    say(cfg.mode === 'trial' ? 'Contrarreloj con cambio manual. El crono empieza al pasar por meta.' : S.stopRule ? 'Parada obligatoria: usa dos compuestos distintos. ' + (touch ? 'Toca Box' : 'Pulsa X') + ' para parar.' : 'Suelta el gas y acelera cuando se apaguen las luces.', 5);
+    say(cfg.mode === 'trial' ? 'Contrarreloj. El crono empieza al pasar por meta.' : S.stopRule ? 'Parada obligatoria: usa dos compuestos distintos. ' + (touch ? 'Toca Box' : 'Pulsa X') + ' para parar.' : 'Suelta el gas y acelera cuando se apaguen las luces.', 5);
   }
   let extra = [];
   function addGhost() { if (ghost) return; const c = { me: false, team: cfg.team, num: '', x: 0, y: -50, z: 0, psi: 0, v: 0, a: 0, aero: 0, steer: 0, tyre: 'S', brk: 0, pit: 0, surf: 0 }, g = new GP.CarSet(sc, [c], 1); for (const m of [g.mat, g.rub]) { m.transparent = true; m.opacity = .3; m.depthWrite = false; } g.wheels.castShadow = false; g.g[0].o.traverse(o => { o.castShadow = false; }); g.lamps.visible = g.rings.visible = false; ghost = { c, g }; extra.push(g.g[0].o, g.wheels, g.rings, g.lamps); }
@@ -74,23 +74,23 @@
   const K = new Set(); let pulse = {}, st = 0, tx = 0, tb = 0, tg = 0, tboost = false, padWas = []; const code = e => e.code || '';
   const act = a => { // acciones de un toque
     if (mode !== 'race' && a !== 'pause') return; const m = S.me;
-    if (a === 'pause') pause(mode === 'race'); else if (a === 'cam') { cfg.cam = (cfg.cam + 1) % 5; save('cfg', cfg); } else if (a === 'aero') pulse.aero = 1; else if (a === 'up') pulse.up = 1; else if (a === 'dn') pulse.dn = 1;
+    if (a === 'pause') pause(mode === 'race'); else if (a === 'cam') { cfg.cam = (cfg.cam + 1) % 5; save('cfg', cfg); } else if (a === 'aero') pulse.aero = 1;
     else if (a === 'box') { if (cfg.mode !== 'race' || m.pit) return; if (m.lap >= S.o.laps - 1) return say('Última vuelta: no paramos.', 2); m.pitReq = !m.pitReq; say(m.pitReq ? 'Box esta vuelta. Montamos ' + GP.TYRES[m.next].name.toLowerCase() + '.' : 'Parada cancelada. Sigue en pista.', 2.5); }
     else if ('SMH'.includes(a)) { if (cfg.mode !== 'race') return; m.next = a; say('Siguiente juego: ' + GP.TYRES[a].name.toLowerCase() + '.', 2); }
     else if (a === 'rew') { if (S.rewind()) { flash(); const n = S.rewinds; say(n ? `Rebobinado. Te ${n === 1 ? 'queda 1' : 'quedan ' + n}.` : 'Era tu último rebobinado.', 2); camS.psi = m.psi; st = 0; } else if (!m.done && S.state === 'race') { S.reset(); camS.psi = m.psi; say('De vuelta a la pista.', 1.5); } }
   };
   const flash = () => { if (!calm) $('flash').animate([{ opacity: .8 }, { opacity: 0 }], 450); };
-  const BIND = { KeyC: 'cam', KeyE: 'aero', KeyX: 'box', KeyR: 'rew', Digit1: 'S', Digit2: 'M', Digit3: 'H', KeyQ: 'up', KeyZ: 'dn', Escape: 'pause', KeyP: 'pause' };
+  const BIND = { KeyC: 'cam', KeyE: 'aero', KeyX: 'box', KeyR: 'rew', Digit1: 'S', Digit2: 'M', Digit3: 'H', Escape: 'pause', KeyP: 'pause' };
   addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey) return; const c = code(e); if (c === 'KeyM' && mode !== 'menu') return sound(); if (mode === 'race' && /^(Arrow|Space)/.test(c)) e.preventDefault(); if (e.repeat) return; if (mode === 'race') K.add(c); if (BIND[c] && (mode === 'race' || (mode === 'pause' && BIND[c] === 'pause'))) act(BIND[c]); });
   addEventListener('keyup', e => K.delete(code(e))); addEventListener('blur', () => K.clear());
   { const s = $('stick'), n = s.firstElementChild; let id = null, x0 = 0; const mv = e => { if (e.pointerId !== id) return; tx = clamp((e.clientX - x0) / 62, -1, 1); n.style.transform = `translateX(${tx * 46}px)`; }; s.onpointerdown = e => { id = e.pointerId; x0 = e.clientX; s.setPointerCapture(id); mv(e); }; s.onpointermove = mv; s.onpointerup = s.onpointercancel = e => { if (e.pointerId === id) { id = null; tx = 0; n.style.transform = ''; } };
-    const hold = (i, f) => { const b = $(i); b.onpointerdown = e => { b.setPointerCapture(e.pointerId); f(1); }; b.onpointerup = b.onpointercancel = () => f(0); b.oncontextmenu = e => e.preventDefault(); }; hold('pbrake', v => { tb = v; if (v) tboost = false; }); hold('pgas', v => tg = v); for (const [i, a] of [['pup', 'up'], ['pdn', 'dn'], ['paero', 'aero']]) $(i).onpointerdown = () => act(a); $('pboost').onpointerdown = () => { tboost = !tboost; }; $('pbox').onclick = () => act('box'); $('pcam').onclick = () => act('cam'); $('prew').onclick = () => act('rew'); }
+    const hold = (i, f) => { const b = $(i); b.onpointerdown = e => { b.setPointerCapture(e.pointerId); f(1); }; b.onpointerup = b.onpointercancel = () => f(0); b.oncontextmenu = e => e.preventDefault(); }; hold('pbrake', v => { tb = v; if (v) tboost = false; }); hold('pgas', v => tg = v); $('paero').onpointerdown = () => act('aero'); $('pboost').onpointerdown = () => { tboost = !tboost; }; $('pbox').onclick = () => act('box'); $('pcam').onclick = () => act('cam'); $('prew').onclick = () => act('rew'); }
   function input(dt) {
     const h = (...a) => a.some(k => K.has(k)), l = h('ArrowLeft', 'KeyA'), r = h('ArrowRight', 'KeyD'); let thr = h('ArrowUp', 'KeyW') ? 1 : 0, brk = h('ArrowDown', 'KeyS') ? 1 : 0, boost = h('Space', 'ShiftLeft', 'ShiftRight') || tboost, want = (r ? 1 : 0) - (l ? 1 : 0), rate = want ? (want * st < 0 ? 9 : 3.6 - Math.min(1.4, S.me.v * .018)) : 6, analog = false;
     if (touch) { if (Math.abs(tx) > .05) { want = Math.sign(tx) * tx * tx * .5 + tx * .5; analog = true; } brk = Math.max(brk, tb); thr = Math.max(thr, tg); if (S.me.bat < .02) tboost = false; }
     let p = null; try { p = [...(navigator.getGamepads ? navigator.getGamepads() : [])].find(Boolean); } catch (e) { }
-    if (p) { const v = i => p.buttons[i] ? p.buttons[i].value : 0, a = p.axes[0] || 0; if (Math.abs(a) > .08) { want = Math.sign(a) * Math.pow((Math.abs(a) - .08) / .92, 1.5); analog = true; } thr = Math.max(thr, v(7)); brk = Math.max(brk, v(6)); boost = boost || v(0) > .5; [[2, 'aero'], [3, 'cam'], [1, 'box'], [5, 'up'], [4, 'dn'], [8, 'rew'], [9, 'pause']].forEach(([i, n]) => { const d = v(i) > .5; if (d && !padWas[i]) act(n); padWas[i] = d; }); }
-    if (analog) rate = 11; st += clamp(want - st, -rate * dt, rate * dt); const o = { steer: st, thr, brk, boost, aero: pulse.aero, up: pulse.up, dn: pulse.dn }; pulse = {}; return o;
+    if (p) { const v = i => p.buttons[i] ? p.buttons[i].value : 0, a = p.axes[0] || 0; if (Math.abs(a) > .08) { want = Math.sign(a) * Math.pow((Math.abs(a) - .08) / .92, 1.5); analog = true; } thr = Math.max(thr, v(7)); brk = Math.max(brk, v(6)); boost = boost || v(0) > .5; [[2, 'aero'], [3, 'cam'], [1, 'box'], [8, 'rew'], [9, 'pause']].forEach(([i, n]) => { const d = v(i) > .5; if (d && !padWas[i]) act(n); padWas[i] = d; }); }
+    if (analog) rate = 11; st += clamp(want - st, -rate * dt, rate * dt); const o = { steer: st, thr, brk, boost, aero: pulse.aero }; pulse = {}; return o;
   }
 
   // ---------- Mensajes de radio ----------
@@ -185,7 +185,7 @@
     }
     if (!sc) return;
     if (mode === 'race') {
-      const inp = input(dt), n = Math.max(1, Math.ceil(dt * 120)); for (let i = 0; i < n; i++) { S.step(dt / n, inp); inp.up = inp.dn = inp.aero = 0; } events(); effects(); if (cfg.mode === 'trial') trial(dt);
+      const inp = input(dt), n = Math.max(1, Math.ceil(dt * 120)); for (let i = 0; i < n; i++) { S.step(dt / n, inp); inp.aero = 0; } events(); effects(); if (cfg.mode === 'trial') trial(dt);
       if (S.me.done) { after -= dt; if (after <= 0) { results(); } }
     } else if (mode === 'results' && S.finishN < S.cars.length) { S.step(dt, { steer: 0, thr: 0, brk: 0 }); S.ev.length = 0; }
     for (const c of S.cars) { c.slope = T.slope[c.i]; c.rkv = T.rk[c.i]; } const hide = mode === 'race' || mode === 'results' ? camera(dt) : cfg.cam === 3; set.update(mode === 'pause' ? 0 : dt, time, hide); fx.update(mode === 'pause' ? 0 : dt); for (const f of W.tick) f(time); W.follow(S.me.x, S.me.y, S.me.z); fx.m.material.uniforms.h.value = VH * pr / (2 * Math.tan(cam.fov * Math.PI / 360));
