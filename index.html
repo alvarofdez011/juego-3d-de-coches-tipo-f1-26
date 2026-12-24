@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Gran Premio 26</title>
+<meta name="claude:search" content="Juego de carreras de monoplazas en 3D para el navegador, en español. Eliges equipo, circuito, vueltas y dificultad y corres contra 21 rivales sin ayudas a la conducción, con cambio manual, alas activas, energía extra, paradas en boxes y rebobinado, o haces contrarreloj contra tu fantasma. Coches a todo color sobre fondo del equipo, circuitos de costa, ciudad nocturna y montaña. Simulador de Fórmula, F1, racing, coches.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:ital,wght@0,500;0,700;0,800;1,900&family=Saira+Semi+Condensed:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="menu">
+<canvas id="gl" aria-label="Vista 3D del juego"></canvas>
+
+<main id="menu">
+  <header>
+    <h1>Gran Premio 26</h1>
+    <p id="load" role="status">Preparando el garaje…</p>
+  </header>
+  <section id="team" aria-label="Equipo">
+    <button id="tprev" aria-label="Equipo anterior">‹</button>
+    <div><h2 id="tname">Scuderia Vento</h2><p id="tmate"></p></div>
+    <button id="tnext" aria-label="Equipo siguiente">›</button>
+    <div id="sw" role="group" aria-label="Todos los equipos"></div>
+  </section>
+  <section id="sheet">
+    <div class="cols">
+      <div><h3>Circuito</h3><div id="tracks"></div></div>
+      <div><h3>Sesión</h3><div id="opts"></div></div>
+    </div>
+    <div class="go"><button id="start" disabled>Salir a pista</button><p id="keys"></p></div>
+  </section>
+</main>
+
+<div id="hud" hidden>
+  <ol id="tower"></ol>
+  <div id="top"><b id="lap"></b><div id="lights" hidden><i></i><i></i><i></i><i></i><i></i></div><p id="msg" role="status"></p></div>
+  <div id="right"><dl id="times"><dt>Vuelta</dt><dd id="tcur"></dd><dt>Última</dt><dd id="tlast"></dd><dt>Mejor</dt><dd id="tbest"></dd><dt>Dif.</dt><dd id="tdel"></dd></dl><canvas id="map" width="300" height="240"></canvas></div>
+  <div id="tyre"><span id="tcomp"></span><div><b id="twear"></b><small id="tpit"></small></div></div>
+  <div id="dash">
+    <div id="leds"></div>
+    <div class="r"><b id="gear">1</b><div><b id="spd">0</b><small>km/h</small></div></div>
+    <div class="ped" aria-hidden="true"><span><i id="bbrk"></i></span><span><i id="bgas"></i></span></div>
+    <div class="bat"><i id="bat"></i></div>
+    <div class="st"><span id="saero">Alas</span><span id="sboost">Energía</span><span id="sovt">Adelantar</span></div>
+  </div>
+  <div id="warn" hidden></div>
+  <div id="touch" hidden>
+    <div id="stick"><i></i></div>
+<div class="pads"><button id="pbox">Box</button><button id="pcam">Cám.</button><button id="prew">Rebob.</button><button id="paero">Alas</button><button id="pdn" aria-label="Bajar marcha">−</button><button id="pup" aria-label="Subir marcha">+</button><button id="pboost">Energía</button><button id="pbrake">Freno</button><button id="pgas">Gas</button></div>
+  </div>
+  <button id="pbtn" aria-label="Pausa">II</button>
+</div>
+<div id="flash"></div>
+
+<div id="pause" class="ov" hidden><div><h2>Pausa</h2><p id="pkeys"></p><button id="resume" class="main">Seguir</button><button id="again">Empezar de nuevo</button><button id="snd">Sonido: sí</button><button id="quit">Volver al garaje</button></div></div>
+<div id="res" class="ov" hidden><div><h2 id="rtitle"></h2><p id="rsub"></p><div class="scroll"><table><thead><tr><th>Pos.</th><th>Piloto</th><th>Tiempo</th><th class="w">Mejor</th><th class="w">Neum.</th><th>Pts.</th></tr></thead><tbody id="rows"></tbody></table></div><button id="ragain" class="main">Otra carrera</button><button id="rquit">Volver al garaje</button></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="js/data.js"></script>
+<script src="js/track.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/car.js"></script>
+<script src="js/world.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
